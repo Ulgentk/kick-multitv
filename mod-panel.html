@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Yayın İstatistik Paneli</title>
+  <style>
+    body { background: #0b0e14; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; }
+    .header { border-bottom: 2px solid #53fc18; padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .header h1 { margin: 0; font-size: 26px; color: #53fc18; text-transform: uppercase; letter-spacing: 1px; }
+    .header .badge { background: #53fc18; color: #000; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+    
+    /* İstatistik Grid Yapısı */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 15px; }
+    .card { background: #151a21; padding: 15px; border-radius: 8px; border: 1px solid #232a35; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .card .title { font-size: 11px; color: #8e9bb0; margin-bottom: 6px; text-transform: uppercase; font-weight: bold; }
+    .card .value { font-size: 20px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card .value.green { color: #53fc18; }
+
+    /* Alt Detay Alanları */
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 15px; }
+    .info-box { background: #151a21; padding: 12px 15px; border-radius: 8px; border: 1px solid #232a35; display: flex; justify-content: space-between; align-items: center; }
+    .info-box span { font-size: 13px; color: #8e9bb0; }
+    .info-box strong { font-size: 14px; color: #fff; }
+
+    /* Sistem Log / Aktivite Alanı */
+    .log-box { background: #151a21; padding: 15px; border-radius: 8px; border: 1px solid #232a35; height: 120px; overflow-y: auto; }
+    .log-box h3 { margin: 0 0 8px 0; font-size: 12px; color: #8e9bb0; border-bottom: 1px solid #232a35; padding-bottom: 6px; text-transform: uppercase; }
+    .log-item { font-size: 12px; margin-bottom: 6px; display: flex; gap: 8px; }
+    .log-item .type { color: #53fc18; font-weight: bold; }
+    .log-item .desc { color: #d1d8e0; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1 id="streamerName">YAYINCI</h1>
+      <div style="color: #8e9bb0; font-size: 12px; margin-top: 3px;" id="categoryText">Kategori yükleniyor...</div>
+    </div>
+    <div class="badge" id="liveBadge">BAĞLANILIYOR...</div>
+  </div>
+
+  <!-- Üst Metrikler (3 Sütun) -->
+  <div class="grid">
+    <div class="card">
+      <div class="title">👁️ Anlık İzleyici</div>
+      <div class="value" id="viewerCount">---</div>
+    </div>
+    <div class="card">
+      <div class="title">⏱️ Yayın Süresi</div>
+      <div class="value" id="uptime">---</div>
+    </div>
+    <div class="card">
+      <div class="title">👥 Toplam Takipçi</div>
+      <div class="value green" id="followerCount">---</div>
+    </div>
+  </div>
+
+  <!-- Orta Ek Bilgiler (Boşlukları Dolduran Alan) -->
+  <div class="info-grid">
+    <div class="info-box">
+      <span>Konuşma / Dil:</span>
+      <strong id="langText">TR</strong>
+    </div>
+    <div class="info-box">
+      <span>Yayın Kalitesi (Res):</span>
+      <strong id="qualityText">1080p60</strong>
+    </div>
+    <div class="info-box">
+      <span>Hype / Yoğunluk:</span>
+      <strong id="hypeStatus" style="color: #a0a5a9;">Normal</strong>
+    </div>
+    <div class="info-box">
+      <span>Veri Güncelleme:</span>
+      <strong id="updateTimer" style="color: #53fc18;">10s</strong>
+    </div>
+  </div>
+
+  <!-- Alt Log Alanı -->
+  <div class="log-box">
+    <h3>Sistem ve Canlı Akış Logları</h3>
+    <div id="activityLog">
+      <div class="log-item"><div class="type">[SİSTEM]</div><div class="desc">Kick API verileri başarıyla çekildi ve eşlendi.</div></div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const streamer = urlParams.get('streamer');
+    if(streamer) document.getElementById('streamerName').innerText = streamer;
+
+    async function verileriCek() {
+      if(!streamer) return;
+      try {
+        const response = await fetch(`https://kick.com/api/v1/channels/${streamer}`);
+        const data = await response.json();
+        
+        if (data && data.livestream) {
+          document.getElementById('liveBadge').innerText = "CANLI YAYINDA";
+          document.getElementById('viewerCount').innerText = data.livestream.viewer_count.toLocaleString();
+          
+          // Kategori (Oyun) Adı
+          if(data.livestream.categories && data.livestream.categories.length > 0) {
+            document.getElementById('categoryText').innerText = "Oyun / Kategori: " + data.livestream.categories[0].name;
+          }
+
+          // Takipçi Sayısı
+          if(data.followers_count) {
+            document.getElementById('followerCount').innerText = data.followers_count.toLocaleString();
+          }
+          
+          // Yayın Süresi Hesaplama
+          const startTime = new Date(data.livestream.created_at);
+          const diffMs = new Date() - startTime;
+          const diffHrs = Math.floor(diffMs / 3600000);
+          const diffMins = Math.floor((diffMs % 3600000) / 60000);
+          document.getElementById('uptime').innerText = `${diffHrs}s ${diffMins}d`;
+          
+          // Hype Durumu
+          const viewers = data.livestream.viewer_count;
+          const isHype = viewers > 1500;
+          const hypeEl = document.getElementById('hypeStatus');
+          hypeEl.innerText = isHype ? "🔥 Yüksek" : "Normal";
+          hypeEl.style.color = isHype ? "#ff4444" : "#a0a5a9";
+
+        } else {
+          document.getElementById('liveBadge').innerText = "ÇEVRİMDIŞI";
+          document.getElementById('liveBadge').style.background = "#555";
+          document.getElementById('liveBadge').style.color = "#fff";
+          document.getElementById('viewerCount').innerText = "0";
+          document.getElementById('uptime').innerText = "Yayın Yok";
+          document.getElementById('categoryText').innerText = "Şu an yayın açmamış.";
+          if(data.followers_count) {
+            document.getElementById('followerCount').innerText = data.followers_count.toLocaleString();
+          }
+        }
+      } catch (error) {
+        console.error("Veri çekilemedi", error);
+      }
+    }
+
+    verileriCek();
+    setInterval(verileriCek, 10000);
+  </script>
+</body>
+</html>

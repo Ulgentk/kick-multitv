@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Kick MultiTV</title>
+  <style>
+    :root {
+      --bg-primary: #0b0e14;
+      --bg-secondary: #121620;
+      --bg-tertiary: #1a202c;
+      --accent: #53fc18;
+      --text-main: #f0f6fc;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --danger: #f85149;
+    }
+    
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg-primary); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    
+    /* Tek Satırlık Sade Üst Menü */
+    .top-bar { background: var(--bg-secondary); padding: 8px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); min-height: 52px; }
+    
+    .input-group { display: flex; gap: 5px; }
+    .top-bar input { padding: 6px 10px; background: var(--bg-primary); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; outline: none; width: 150px; transition: border-color 0.2s; }
+    .top-bar input:focus { border-color: var(--accent); }
+    
+    .top-bar button { padding: 6px 10px; background: var(--bg-tertiary); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .top-bar button:hover { background: var(--border); }
+    
+    .btn-primary { color: var(--accent) !important; border-color: rgba(83, 252, 24, 0.4) !important; }
+    .btn-primary:hover { background: rgba(83, 252, 24, 0.1) !important; border-color: var(--accent) !important; }
+    
+    .btn-danger { color: var(--danger) !important; border-color: rgba(248, 81, 73, 0.4) !important; }
+    .btn-danger:hover { background: rgba(248, 81, 73, 0.1) !important; border-color: var(--danger) !important; }
+
+    /* Favoriler Alanı */
+    .favorites-container { display: flex; gap: 6px; overflow-x: auto; align-items: center; flex: 1; padding: 2px 4px; scrollbar-width: thin; }
+    .favorites-container::-webkit-scrollbar { height: 3px; }
+    .favorites-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    
+    .fav-item { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .fav-status { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); }
+    .fav-status.live { background: var(--danger); box-shadow: 0 0 5px var(--danger); }
+    .fav-name { cursor: pointer; font-weight: 600; }
+    .fav-delete { color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: bold; }
+    .fav-delete:hover { color: var(--danger); }
+
+    .top-bar select { padding: 6px 8px; background: var(--bg-primary); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; outline: none; cursor: pointer; }
+
+    /* Ana Ekran ve Izgara */
+    #main-panel { flex: 1; display: flex; overflow: hidden; background: var(--bg-primary); }
+    #video-grid { flex: 1; display: grid; gap: 6px; padding: 6px; overflow-y: auto; grid-auto-rows: minmax(350px, 1fr); align-content: start; }
+    
+    .stream-box { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; background: #000; overflow: hidden; }
+    .controls { background: var(--bg-secondary); padding: 5px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); height: 35px; }
+    .stream-title { font-weight: 700; font-size: 12px; }
+    
+    .stream-actions { display: flex; gap: 5px; }
+    .stream-actions button { padding: 3px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); }
+    .btn-mod { background: rgba(83, 252, 24, 0.1); color: var(--accent); border-color: rgba(83, 252, 24, 0.3); }
+    .btn-mod:hover { background: var(--accent); color: #000; }
+    .btn-chat { background: var(--bg-tertiary); color: var(--text-main); }
+    .btn-chat:hover { background: var(--border); }
+    .btn-close { background: rgba(248, 81, 73, 0.1); color: var(--danger); border-color: rgba(248, 81, 73, 0.3); }
+    .btn-close:hover { background: var(--danger); color: #fff; }
+
+    /* Sağ Sohbet Paneli */
+    #chat-panel { width: 330px; border-left: 1px solid var(--border); display: flex; flex-direction: column; background: var(--bg-secondary); }
+    .chat-header { background: var(--bg-secondary); padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--accent); font-weight: 700; }
+    .login-btn-small { background: rgba(83, 252, 24, 0.1); border: 1px solid rgba(83, 252, 24, 0.3); color: var(--accent); padding: 2px 6px; border-radius: 4px; font-size: 10px; cursor: pointer; font-weight: 600; }
+    .login-btn-small:hover { background: var(--accent); color: #000; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="input-group">
+      <input id="streamerInput" placeholder="Yayıncı adı..." onkeypress="if(event.key === 'Enter') addStreamer()">
+      <button class="btn-primary" onclick="addStreamer()">Ekle</button>
+    </div>
+    <button onclick="addFavorite()">⭐ Favori</button>
+    <button class="btn-danger" onclick="removeAllStreams()">🧹 Temizle</button>
+    
+    <div class="favorites-container" id="favoritesBar"></div>
+
+    <select onchange="changeLayout(this.value)">
+        <option value="1fr">1 Sütun</option>
+        <option value="repeat(2, 1fr)" selected>2 Sütun</option>
+        <option value="repeat(3, 1fr)">3 Sütun</option>
+    </select>
+  </div>
+
+  <div id="main-panel">
+    <div id="video-grid" style="grid-template-columns: repeat(2, 1fr);"></div>
+    
+    <div id="chat-panel">
+      <div class="chat-header">
+        <span id="chatTitle">KİCK SOHBET</span>
+        <button class="login-btn-small" onclick="openLoginPopup()">🔑 Giriş Yap</button>
+      </div>
+      <webview id="chatView" src="about:blank" style="width:100%; height:100%;" partition="persist:kick_session"></webview>
+    </div>
+  </div>
+
+  <script>
+    let favorites = JSON.parse(localStorage.getItem('kick_favs')) || [];
+    let activeChannel = "";
+
+    function openLoginPopup() {
+      window.open('https://kick.com/login', 'KickLoginWindow', 'width=500,height=650');
+    }
+
+    function renderFavorites() {
+      const bar = document.getElementById('favoritesBar');
+      bar.innerHTML = '';
+      
+      if(favorites.length === 0) {
+        bar.innerHTML = '<span style="color:var(--text-muted); font-size:11px; font-style:italic; padding-left: 5px;">Favori kanal yok</span>';
+        return;
+      }
+
+      favorites.forEach(fav => {
+        const item = document.createElement('div');
+        item.className = 'fav-item';
+        item.innerHTML = `
+            <div class="fav-status" id="status-${fav}"></div>
+            <span class="fav-name" onclick="addStreamer('${fav}')">${fav.toUpperCase()}</span>
+            <span class="fav-delete" onclick="removeFavorite('${fav}')">×</span>
+        `;
+        bar.appendChild(item);
+        checkLiveStatus(fav);
+      });
+    }
+
+    function addFavorite() {
+      const input = document.getElementById('streamerInput');
+      const name = input.value.trim().toLowerCase();
+      if(name && !favorites.includes(name)) {
+        favorites.push(name);
+        localStorage.setItem('kick_favs', JSON.stringify(favorites));
+        renderFavorites();
+        input.value = '';
+      }
+    }
+
+    function removeFavorite(name) {
+      favorites = favorites.filter(f => f !== name);
+      localStorage.setItem('kick_favs', JSON.stringify(favorites));
+      renderFavorites();
+    }
+
+    async function checkLiveStatus(name) {
+      try {
+        const res = await fetch(`https://kick.com/api/v1/channels/${name}`);
+        const data = await res.json();
+        const statusDot = document.getElementById(`status-${name}`);
+        if(statusDot && data.livestream) {
+            statusDot.classList.add('live');
+        }
+      } catch(e) {}
+    }
+
+    renderFavorites();
+    setInterval(() => { favorites.forEach(checkLiveStatus); }, 60000);
+
+    function addStreamer(streamerName) {
+      const input = document.getElementById('streamerInput');
+      const name = typeof streamerName === 'string' ? streamerName : input.value.trim().toLowerCase();
+      if(!name) return;
+      
+      const grid = document.getElementById('video-grid');
+      const box = document.createElement('div');
+      box.className = 'stream-box';
+
+      box.innerHTML = `
+        <div class="controls">
+            <span class="stream-title">${name.toUpperCase()}</span>
+            <div class="stream-actions">
+                <button class="btn-mod" onclick="openModView('${name}')">🛡️ Mod</button>
+                <button class="btn-chat" onclick="setChat('${name}')">💬 Sohbet</button>
+                <button class="btn-close" onclick="removeStream(this)">✕</button>
+            </div>
+        </div>
+        <iframe src="https://player.kick.com/${name}" style="width:100%; height:100%; border:none;" allowfullscreen></iframe>
+      `;
+      
+      grid.appendChild(box);
+      input.value = ''; 
+      setChat(name);
+    }
+
+    function openModView(name) {
+      window.open(`mod-panel.html?streamer=${name}`, `${name}_modPanel`, 'width=700,height=650');
+    }
+
+    function removeStream(btn) {
+      const box = btn.closest('.stream-box');
+      const iframe = box.querySelector('iframe');
+      if(iframe) iframe.src = 'about:blank'; 
+      box.remove();
+    }
+
+    function removeAllStreams() {
+      const grid = document.getElementById('video-grid');
+      grid.querySelectorAll('iframe').forEach(iframe => iframe.src = 'about:blank');
+      grid.innerHTML = '';
+      document.getElementById('chatView').src = 'about:blank';
+      document.getElementById('chatTitle').innerText = 'KİCK SOHBET';
+      activeChannel = "";
+    }
+
+    function changeLayout(val) {
+      document.getElementById('video-grid').style.gridTemplateColumns = val;
+    }
+
+    function setChat(name) {
+      activeChannel = name;
+      document.getElementById('chatTitle').innerText = name.toUpperCase();
+      document.getElementById('chatView').src = `https://kick.com/popout/${name}/chat`;
+    }
+  </script>
+</body>
+</html>
